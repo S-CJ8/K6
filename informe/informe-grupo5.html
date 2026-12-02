@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe Grupo 5 · Pruebas de carga · RutaSegura</title>
+<style>
+  @page { size: Letter; margin: 1.6cm 1.7cm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #1d2733; margin: 0; }
+  h1 { font-size: 19pt; margin: 0 0 2px; color: #1f3a5f; }
+  h2 { font-size: 13.5pt; color: #1f3a5f; border-bottom: 2px solid #1f3a5f; padding-bottom: 3px; margin: 18px 0 8px; }
+  h3 { font-size: 11pt; color: #2e7d6b; margin: 12px 0 5px; }
+  p { margin: 5px 0; }
+  .sub { color: #5a6775; margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 8px; font-size: 9.5pt; }
+  th { background: #1f3a5f; color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+  td { border: 1px solid #ccd5df; padding: 3px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f3f6f9; }
+  .ok { color: #1b7a3d; font-weight: 600; }
+  .no { color: #b3261e; font-weight: 600; }
+  .warn { color: #a35f00; font-weight: 600; }
+  .formula { background: #eef3f8; border-left: 4px solid #1f3a5f; padding: 6px 10px; margin: 6px 0; font-family: Consolas, monospace; font-size: 10pt; }
+  .caja { border: 1px solid #ccd5df; background: #f7f9fb; padding: 8px 10px; margin: 8px 0; }
+  code { font-family: Consolas, monospace; font-size: 9.3pt; background: #eef1f4; padding: 0 3px; }
+  img { width: 100%; border: 1px solid #ccd5df; }
+  .salto { page-break-before: always; }
+  ul, ol { margin: 4px 0 4px 20px; padding: 0; }
+  li { margin: 2px 0; }
+  .fig { font-size: 9pt; color: #5a6775; margin: 2px 0 8px; }
+  .ejecutivo h1 { font-size: 16pt; }
+  .veredicto { font-size: 12pt; border: 2px solid #b3261e; padding: 8px 12px; margin: 8px 0; background: #fdf3f2; }
+</style>
+</head>
+<body>
+
+<h1>Pruebas de carga · RutaSegura</h1>
+<p class="sub">ASCAS12 · Taller grupal de pruebas · <b>Grupo 5</b>: Sara Corrales Jaramillo y Manuela Escobar Hernández · 1 de diciembre de 2026</p>
+
+<p><b>Objetivo:</b> saber si la plataforma cumple los acuerdos de nivel de servicio (SLA) con la carga esperada para diciembre: 400 usuarios concurrentes en promedio y picos de 600. El código de las pruebas y las instrucciones están en el repositorio (<code>k6/carga.js</code> y <code>README-GRUPO5.md</code>). La evidencia completa (reportes HTML de k6, JSON y consumo de recursos) está en <code>resultados/</code>.</p>
+
+<table>
+  <tr><th>Transacción</th><th>Endpoint</th><th>Mezcla</th><th>SLA (p95)</th></tr>
+  <tr><td>Búsqueda de rutas</td><td>GET /viajes?origen&amp;destino&amp;fecha</td><td>60 %</td><td>&lt; 500 ms</td></tr>
+  <tr><td>Mapa de asientos</td><td>GET /viajes/{id}/asientos</td><td>25 %</td><td>&lt; 700 ms</td></tr>
+  <tr><td>Compra</td><td>POST /reservas</td><td>15 %</td><td>&lt; 1.500 ms</td></tr>
+  <tr><td colspan="4">Además: tasa de error global &lt; 1 % y throughput ≥ 120 transacciones por segundo (tx/s).</td></tr>
+</table>
+
+<h2>1. Modelo de carga (Ley de Little)</h2>
+<p>La <b>Ley de Little</b> relaciona tres cosas: cuántos usuarios hay en el sistema (<b>N</b>), cuántas transacciones por segundo generan (<b>X</b>) y cuánto dura cada ciclo de un usuario, que es lo que tarda el servidor en responder (<b>R</b>) más lo que el usuario "piensa" antes de la siguiente acción (<b>Z</b>, <i>think time</i>):</p>
+<div class="formula">N = X × (R + Z)</div>
+<p>En nuestro script cada usuario virtual (VU) hace <b>una transacción y luego piensa</b>. Por eso un ciclo dura R + Z.</p>
+
+<table>
+  <tr><th>Parámetro</th><th>Valor</th><th>Justificación</th></tr>
+  <tr><td>Tasa de llegada objetivo (X)</td><td>120 tx/s</td><td>Throughput mínimo del SLA. Por mezcla: 72 búsquedas/s, 30 consultas de asientos/s y 18 compras/s.</td></tr>
+  <tr><td>Think time (Z)</td><td>3 s en promedio (aleatorio entre 2 y 4 s)</td><td>El valor que da el enunciado. Es aleatorio para que los usuarios no lleguen todos al mismo tiempo.</td></tr>
+  <tr><td>Tiempo de respuesta (R)</td><td>0,5 s (supuesto del enunciado)</td><td>En la práctica medimos 0,10 s promedio con 400 VU (ver sección 3).</td></tr>
+  <tr><td>VU necesarios</td><td><b>N = 120 × (0,5 + 3) = 420 VU</b></td><td>Coincide con el promedio esperado de diciembre (400 usuarios).</td></tr>
+  <tr><td>VU de la prueba objetivo</td><td>400 VU (promedio de diciembre)</td><td>Es la carga que pide evaluar el enunciado. El pico (600 VU) se prueba aparte.</td></tr>
+  <tr><td>Perfil (ramping-vus)</td><td>Subida 5 min · sostenido 20 min · bajada 3 min</td><td>La subida gradual evita un "golpe" artificial al inicio. Los 20 min estables permiten medir el p95 con muchos datos.</td></tr>
+</table>
+<p class="caja"><b>Observación:</b> con 400 usuarios, 3 s de think time y R = 0,5 s, el sistema solo generaría 400 / 3,5 = <b>114 tx/s</b>, por debajo de las 120 que exige el SLA. Ese requisito solo se cumple con 400 usuarios si R ≤ 0,33 s (400 / 120 = 3,33 s por ciclo). Lo reportamos como ambigüedad en la sección 5 (A1).</p>
+
+<h2>2. Diseño del script en k6</h2>
+<ul>
+  <li><b>Escenario <code>ramping-vus</code></b> con las etapas 5 / 20 / 3 min. El número de VU y la duración de cada etapa se cambian con variables (<code>-e VUS=10</code>, <code>-e SOSTENIDO=5m</code>), así el mismo script sirve para la línea base, el objetivo y el pico.</li>
+  <li><b>Mezcla:</b> en cada iteración se tira un "dado" (<code>Math.random()</code>): menos de 0,60 es búsqueda, de 0,60 a 0,85 es asientos y el resto es compra.</li>
+  <li><b>Datos desde CSV con <code>SharedArray</code></b>, que se cargan una sola vez en memoria y los comparten todos los VU:
+    <code>rutas.csv</code> (20 pares origen–destino), <code>viajes.csv</code> (9.620 viajes futuros) y <code>usuarios.csv</code> (usuario1 … usuario1000).
+    Las fechas de búsqueda son aleatorias, entre 2 y 30 días en el futuro.</li>
+  <li><b>Compra realista:</b> cada VU inicia sesión <u>una sola vez</u> con su propio usuario (VU 1 → usuario1) y guarda el token. Cada compra usa una combinación viaje–asiento única por VU, para no recibir 409 por asiento ocupado. Se usa la tarjeta aprobada 4111…1111.</li>
+  <li><b>Etiquetas (tags):</b> <code>transaccion</code> = busqueda / asientos / compra / login y <code>tipo</code> = negocio / soporte. El login se etiqueta aparte para no mezclarlo con el SLA.</li>
+  <li><b>Checks</b> en cada respuesta: código HTTP (200 o 201), que la búsqueda traiga viajes, que el mapa traiga 40 asientos y que la reserva quede <code>CONFIRMADA</code>.</li>
+  <li><b>Thresholds (umbrales)</b> que reflejan el SLA: <code>http_req_duration{transaccion:busqueda}: p(95)&lt;500</code>, <code>…asientos: p(95)&lt;700</code>, <code>…compra: p(95)&lt;1500</code>, <code>http_req_failed{tipo:negocio}: rate&lt;0.01</code> y el contador propio <code>transacciones: rate&gt;=120</code>.</li>
+  <li><b>Repetibilidad:</b> antes de cada ejecución, <code>k6/reset-carga.sql</code> libera los asientos y borra las reservas. Así todas las ejecuciones empiezan con los mismos datos.</li>
+</ul>
+
+<h2>3. Ejecución y resultados</h2>
+<h3>Entorno</h3>
+<table>
+  <tr><th>Elemento</th><th>Configuración</th></tr>
+  <tr><td>Equipo</td><td>Portátil Intel Core Ultra 5 125U (14 hilos), 16 GB de RAM, Windows 11, Docker Desktop (WSL2). k6 v2.3.0 corre en el mismo equipo.</td></tr>
+  <tr><td>API</td><td>Contenedor limitado a <b>1 CPU y 512 MB</b> (sin cambios respecto al repositorio).</td></tr>
+  <tr><td>Variables</td><td><b>DB_POOL_MAX = 10</b> y <b>LATENCIA_MS = 150</b> (valores por defecto, no los cambiamos). La base de datos <u>no</u> tiene límite de CPU.</td></tr>
+  <tr><td>Cambio local</td><td>Solo cambiamos los puertos (API 3100, BD 5440) en <code>docker-compose.override.yml</code>, porque otro proyecto ocupaba el 3000 y el 5432. Ese otro proyecto siguió encendido durante las pruebas, lo que puede añadir algo de ruido.</td></tr>
+</table>
+
+<h3>Resultados de k6 (p95 de toda la ejecución)</h3>
+<table>
+  <tr><th>Ejecución</th><th>VU</th><th>p95 búsqueda<br>(&lt;500)</th><th>p95 asientos<br>(&lt;700)</th><th>p95 compra<br>(&lt;1.500)</th><th>Error %</th><th>tx/s en el sostenido</th><th>Checks</th></tr>
+  <tr><td>Línea base (1+5+1 min)</td><td>10</td><td class="ok">40 ms</td><td class="ok">12 ms</td><td class="ok">246 ms</td><td class="ok">0,00</td><td>≈ 3,3</td><td>100 % (2.388)</td></tr>
+  <tr><td>Objetivo (5+20+3 min)</td><td>400</td><td class="warn">495 ms</td><td class="ok">92 ms</td><td class="ok">332 ms</td><td class="ok">0,00</td><td class="ok">≈ 129</td><td>100 % (371.292)</td></tr>
+  <tr><td>Pico (2+5+1 min)</td><td>600</td><td class="no">3.790 ms</td><td class="ok">532 ms</td><td class="ok">751 ms</td><td class="ok">0,00</td><td class="ok">≈ 161</td><td>100 % (132.354)</td></tr>
+</table>
+<p><b>Cómo calculamos el throughput del sostenido.</b> k6 reporta el promedio de <i>toda</i> la prueba, rampas incluidas: 110 tx/s con 400 VU. Por eso k6 marcó en rojo el umbral de 120. Durante los 20 min estables, cada ciclo midió 3,1 s en promedio (<code>iteration_duration</code>), así que X = 400 / 3,1 ≈ <b>129 tx/s</b>. Lo verificamos así: con esa duración, las tres etapas deberían sumar (300 s × 200 VU + 1.200 s × 400 VU + 180 s × 200 VU) / 3,1 s = 185.806 transacciones, y k6 contó <b>185.446</b> (diferencia del 0,2 %). Para el pico contamos en la base de datos las compras por minuto: unas 1.448 por minuto ÷ 60 ÷ 0,15 ≈ 161 tx/s.</p>
+<p><b>Nota sobre el p95 de 495 ms:</b> ese p95 incluye las rampas, donde hay menos usuarios. Durante el sostenido de 400 VU el p95 de búsqueda queda <b>prácticamente en el límite de 500 ms</b>, sin margen.</p>
+
+<h3>Recursos durante la parte sostenida (docker stats cada 10 s)</h3>
+<table>
+  <tr><th>Ejecución</th><th>CPU API (límite 100 %)</th><th>CPU BD (sin límite)</th><th>Memoria API</th><th>Conexiones a la BD</th></tr>
+  <tr><td>Línea base · 10 VU</td><td>2 % (máx. 4 %)</td><td>4 % (máx. 11 %)</td><td>67 MB</td><td>3 de 10</td></tr>
+  <tr><td>Objetivo · 400 VU</td><td>62 % (máx. 109 %)</td><td><b>119 %</b> (máx. 226 %)</td><td>75 MB</td><td><b>10 de 10 todo el tiempo</b></td></tr>
+  <tr><td>Pico · 600 VU</td><td>84 % (máx. 103 %)</td><td><b>163 %</b> (máx. 271 %)</td><td>77 MB</td><td><b>10 de 10 todo el tiempo</b></td></tr>
+</table>
+<p class="fig">En docker stats, 100 % equivale a un núcleo completo, por eso la BD puede pasar de 100 %. Las conexiones se midieron con <code>pg_stat_activity</code>: se leían 11, pero una era la del propio script de medición, así que el pool de la API estaba en 10 de 10.</p>
+
+<div style="display:flex; gap:8px;">
+  <img style="width:50%" src="img/objetivo-graficas.png" alt="Gráficas del reporte de k6 para 400 VU">
+  <img style="width:50%" src="img/pico-graficas.png" alt="Gráficas del reporte de k6 para 600 VU">
+</div>
+<p class="fig">Figura 1 (izquierda): reporte de k6 con 400 VU (<code>resultados/objetivo-reporte.html</code>). La tasa de solicitudes sube con los usuarios y se estabiliza; el p95 tiene picos aislados. Figura 2 (derecha): pico de 600 VU (<code>resultados/pico-reporte.html</code>). La tasa ya no sube aunque haya más usuarios, y la duración de las solicitudes salta a 4–6 s: el sistema está saturado.</p>
+
+<h2>4. Análisis de la tabla del equipo de infraestructura</h2>
+<table>
+  <tr><th>VU</th><th>req/s</th><th>p95 búsqueda</th><th>p95 compra</th><th>Error %</th><th>CPU API</th><th>CPU BD</th><th>¿Cumple el SLA?</th></tr>
+  <tr><td>50</td><td>38</td><td class="ok">180 ms</td><td class="ok">620 ms</td><td class="ok">0,0</td><td>22 %</td><td>18 %</td><td>Sí, excepto el throughput (38 &lt; 120)*</td></tr>
+  <tr><td>200</td><td>140</td><td class="ok">260 ms</td><td class="ok">910 ms</td><td class="ok">0,1</td><td>48 %</td><td>41 %</td><td class="ok">Sí</td></tr>
+  <tr><td>400</td><td>210</td><td class="ok">410 ms</td><td class="warn">1.480 ms</td><td class="ok">0,4</td><td>71 %</td><td>78 %</td><td class="warn">Sí, pero la compra está a 20 ms del límite</td></tr>
+  <tr><td>600</td><td>228</td><td class="no">890 ms</td><td class="no">3.200 ms</td><td class="no">2,7</td><td>79 %</td><td class="no">97 %</td><td class="no">No: incumple 3 de 4 métricas</td></tr>
+</table>
+<p class="fig">* Con 50 VU no se espera llegar a 120 tx/s: hay pocos usuarios. El throughput mínimo aplica a la carga de diciembre, no a cargas bajas.</p>
+
+<h2>5. Hallazgos (cuellos de botella, defectos y ambigüedades)</h2>
+<p class="fig">Severidad = qué tanto afecta al negocio. Prioridad = qué tan pronto hay que atenderlo antes de diciembre (CB3 tiene prioridad alta porque es barato de corregir y ayuda mucho a la búsqueda).</p>
+<table>
+  <tr><th>ID</th><th>Hallazgo</th><th>Evidencia</th><th>Severidad</th><th>Prioridad</th></tr>
+  <tr><td>CB1</td><td><b>El pool de conexiones a la BD (10) es la cola principal.</b> Con 400 y 600 VU está 10 de 10 ocupado todo el tiempo; las solicitudes esperan su turno para usar una conexión.</td><td><code>resultados/objetivo-recursos.csv</code> y <code>pico-recursos.csv</code>: conexiones = 11 (10 del pool + 1 del monitor) en toda la parte sostenida.</td><td>Alta</td><td>Alta</td></tr>
+  <tr><td>CB2</td><td><b>La búsqueda hace consultas "N+1".</b> Hace 1 consulta para traer los viajes y luego 1 más por cada viaje para contar asientos libres (<code>src/rutas/viajes.ts</code>, ciclo <code>for</code> con <code>contarLibres</code>). Con 8 salidas diarias son 9 consultas y 9 turnos en el pool por cada búsqueda.</td><td>La búsqueda es la que más se degrada: p95 de 40 ms → 495 ms → 3.790 ms. La consulta de asientos (1 sola consulta) apenas llega a 532 ms con 600 VU.</td><td>Alta</td><td>Alta</td></tr>
+  <tr><td>CB3</td><td><b>Falta un índice en <code>viajes</code></b> (solo existe la llave primaria). La búsqueda recorre toda la tabla y además filtra con una función sobre la fecha.</td><td><code>EXPLAIN ANALYZE</code>: <i>Seq Scan on viajes … Rows Removed by Filter: 9600</i> para devolver 8 filas. CPU de la BD entre 119 % y 163 %.</td><td>Media</td><td>Alta</td></tr>
+  <tr><td>CB4</td><td><b>La compra mantiene la transacción y la conexión abiertas mientras espera a la pasarela de pagos</b> (<code>src/servicios/reservaService.ts</code>: <code>pagos.cobrar</code> se llama entre <code>BEGIN</code> y <code>COMMIT</code>). Con la pasarela simulada (≈150 ms) el efecto es moderado. Con una pasarela real más lenta, cada compra bloquearía 1 de las 10 conexiones durante segundos.</td><td>p95 de compra: 246 → 332 → 751 ms. La tabla de infraestructura, con pasarela real, muestra 3.200 ms en 600 VU.</td><td>Alta (riesgo)</td><td>Media</td></tr>
+  <tr><td>D1</td><td><b>La API arranca antes de que la BD esté lista</b> y responde 500 hasta reiniciarla. El healthcheck (<code>pg_isready</code>) da "listo" mientras PostgreSQL aún se está inicializando.</td><td>Primera prueba de humo: 0 de 10 checks; log <code>ECONNREFUSED 172.20.0.3:5432</code>. Después de <code>docker compose restart api</code>: 10 de 10.</td><td>Media</td><td>Baja</td></tr>
+  <tr><td>A1</td><td><b>Ambigüedad:</b> 120 tx/s con 400 usuarios y 3 s de think time solo se logra si R ≤ 0,33 s. Con R = 0,5 s salen 114 tx/s. Tampoco se dice si el login cuenta como transacción.</td><td>Cálculo con la Ley de Little (sección 1).</td><td>—</td><td>Media</td></tr>
+  <tr><td>A2</td><td><b>Ambigüedad:</b> la tabla de infraestructura no trae el p95 del mapa de asientos, así que con ella no se puede verificar ese SLA.</td><td>Tabla de la actividad 4.</td><td>—</td><td>Baja</td></tr>
+</table>
+
+<h2>6. Respuestas a las preguntas de análisis</h2>
+
+<h3>Pregunta 1. ¿Se cumple el SLA en el pico esperado? ¿Cuál es la capacidad máxima?</h3>
+<p><b>No se cumple en el pico de 600 usuarios.</b> Métrica por métrica, según la tabla de infraestructura:</p>
+<ul>
+  <li><b>p95 búsqueda:</b> 890 ms contra un límite de 500 ms → <span class="no">incumple</span> (78 % por encima).</li>
+  <li><b>p95 compra:</b> 3.200 ms contra 1.500 ms → <span class="no">incumple</span> (más del doble).</li>
+  <li><b>Error:</b> 2,7 % contra 1 % → <span class="no">incumple</span>.</li>
+  <li><b>Throughput:</b> 228 req/s contra 120 → <span class="ok">cumple</span>. Pero que el sistema atienda muchas solicitudes no sirve si son lentas o fallan.</li>
+  <li><b>p95 asientos:</b> no aparece en la tabla (ambigüedad A2). En nuestra ejecución sí cumplió con 600 VU (532 ms &lt; 700 ms).</li>
+</ul>
+<p><b>Capacidad máxima que cumple el SLA: unos 400 VU, sin margen.</b> Con 400 VU se cumplen las cuatro métricas, pero la compra queda en 1.480 ms, a solo 20 ms del límite (98,7 % del SLA). Si suponemos que entre 400 y 600 VU el p95 de compra crece en línea recta (3.200 − 1.480 = 1.720 ms por cada 200 VU, unos 8,6 ms por usuario), el límite de 1.500 ms se pasa con apenas ~402 VU. Es decir, el promedio esperado de diciembre ya es el máximo del sistema.</p>
+<p><b>Nuestra ejecución dice lo mismo:</b> con 400 VU se cumplió todo, pero la búsqueda quedó en 495 ms (a 5 ms del límite). Con 600 VU la búsqueda subió a 3.790 ms, 7,6 veces el SLA. La diferencia es que en nuestro ambiente lo que primero se rompe es la búsqueda y en el de infraestructura es la compra. Creemos que se debe a que nuestra pasarela es simulada y rápida (150 ms), mientras que la de ellos se comporta como una real.</p>
+
+<h3>Pregunta 2. ¿Dónde está el cuello de botella? ¿Por qué el throughput casi no crece entre 400 y 600 VU?</h3>
+<p><b>El cuello de botella está en la base de datos</b> (la propia BD y el pool de conexiones para llegar a ella). Evidencia de la tabla de infraestructura:</p>
+<ul>
+  <li>Entre 400 y 600 VU la <b>CPU de la BD pasa de 78 % a 97 %</b>: queda saturada. La <b>CPU de la API solo sube de 71 % a 79 %</b>, así que la API todavía tiene capacidad. El recurso que se llena primero es el cuello de botella.</li>
+  <li>La compra, que es la que más usa la BD (bloqueo de asiento, inserción y actualización), es la que más se degrada: de 1.480 a 3.200 ms.</li>
+</ul>
+<p><b>Nuestra evidencia lo confirma:</b> la CPU de la BD estuvo en promedio entre 119 % y 163 % (más de un núcleo), el <b>pool de 10 conexiones estuvo lleno todo el tiempo</b> (CB1) y la API no llegó a usar todo su CPU en promedio (62–84 %). Además encontramos las causas en el código: la búsqueda N+1 (CB2), la falta de índice (CB3) y la compra que retiene la conexión mientras paga (CB4).</p>
+<p><b>Por qué el throughput se estanca (210 → 228 req/s, solo +8,6 % con +50 % de usuarios):</b> cuando un recurso llega cerca del 100 %, no puede atender más trabajo por segundo. Los usuarios adicionales no generan más transacciones: <b>se quedan esperando en la cola</b>. La Ley de Little lo muestra. El ciclo de cada usuario es R + Z = N / X:</p>
+<div class="formula">400 VU / 210 req/s = 1,90 s por ciclo<br>600 VU / 228 req/s = 2,63 s por ciclo  →  +0,73 s de espera por usuario</div>
+<p>Los 200 usuarios extra solo alargaron la espera de todos, y esa espera más larga hace que algunas solicitudes superen el tiempo límite. Por eso los errores saltan de 0,4 % a 2,7 %. En nuestra prueba pasó igual: de 400 a 600 VU (+50 %) el throughput subió de 129 a 161 tx/s (+25 %), mientras el p95 de búsqueda se multiplicó por 7,6.</p>
+
+<h3>Pregunta 3. VU necesarios para 120 tx/s con Z = 3 s y R = 0,5 s</h3>
+<div class="formula">N = X × (R + Z) = 120 tx/s × (0,5 s + 3 s) = 120 × 3,5 = 420 VU</div>
+<p>Se necesitan <b>420 usuarios virtuales</b>.</p>
+<p><b>Comparación con nuestra configuración real:</b> usamos 400 VU y un think time aleatorio entre 2 y 4 s (promedio 3 s). El tiempo de respuesta real fue mucho menor que 0,5 s: 0,10 s en promedio (<code>http_req_duration avg = 104 ms</code>). Por eso cada ciclo duró 3,1 s en vez de 3,5 s, y con solo 400 VU llegamos a <b>400 / 3,1 ≈ 129 tx/s</b>, por encima de 120. Si la API respondiera en 0,5 s, como supone la pregunta, con 400 VU tendríamos solo 114 tx/s y harían falta los 420.</p>
+<p>La lección: <b>el número de VU necesario depende del tiempo de respuesta</b>. Cuando el sistema se pone lento, cada usuario genera menos transacciones por segundo. En el pico lo medimos: el ciclo subió a 3,56 s y los 600 VU generaron unas 161 tx/s, no las 200 que darían con 3 s de ciclo.</p>
+
+<div class="salto ejecutivo">
+<h1>Informe ejecutivo para la gerencia</h1>
+<p class="sub">¿Puede RutaSegura afrontar la temporada de diciembre? · Grupo 5 · 1 de diciembre de 2026</p>
+
+<div class="veredicto"><b>Respuesta corta: con el promedio esperado (400 usuarios), sí, pero sin ningún margen. Con los picos (600 usuarios), no.</b> En los picos las búsquedas y las compras se vuelven de 2 a 7 veces más lentas de lo acordado y casi 3 de cada 100 operaciones fallan.</div>
+
+<h3>Lo que medimos</h3>
+<table>
+  <tr><th></th><th>400 usuarios (promedio)</th><th>600 usuarios (pico)</th></tr>
+  <tr><td>Búsqueda de rutas (máx. 0,5 s)</td><td class="warn">0,41–0,50 s · al límite</td><td class="no">0,9–3,8 s · no cumple</td></tr>
+  <tr><td>Compra (máx. 1,5 s)</td><td class="warn">1,48 s · al límite</td><td class="no">3,2 s · no cumple</td></tr>
+  <tr><td>Errores (máx. 1 %)</td><td class="ok">0,4 %</td><td class="no">2,7 %</td></tr>
+  <tr><td>Operaciones por segundo (mín. 120)</td><td class="ok">129–210</td><td class="ok">161–228</td></tr>
+</table>
+<p class="fig">Rangos: nuestro ambiente de pruebas y el ambiente del equipo de infraestructura, similar a producción.</p>
+
+<h3>¿Por qué?</h3>
+<p>La <b>base de datos</b> es el punto que se satura primero: con 600 usuarios trabaja al 97 % y las 10 "líneas" de conexión que tiene la aplicación hacia ella están siempre ocupadas. Las solicitudes hacen fila y esperan. Agregar usuarios ya no aumenta las ventas; solo alarga la fila.</p>
+
+<h3>Qué hacer antes de diciembre (en orden de prioridad)</h3>
+<ol>
+  <li><b>Optimizar la búsqueda de rutas</b> (bajo costo, alto impacto): hoy cada búsqueda hace 9 consultas a la base de datos; se puede hacer con 1. También hay que agregar un índice a la tabla de viajes. La búsqueda es el 60 % del tráfico.</li>
+  <li><b>No retener la base de datos mientras se espera al banco:</b> hoy cada compra ocupa una conexión mientras la pasarela de pagos responde. Hay que separar el cobro de la transacción de la base de datos.</li>
+  <li><b>Dar más capacidad a la base de datos y al pool de conexiones</b> (por ejemplo, de 10 a 20–30 conexiones) y medir de nuevo. Subir solo el pool sin dar más CPU a la base de datos no sirve.</li>
+  <li><b>Guardar en caché por unos segundos los resultados de búsqueda</b>, porque cambian poco y son la mayoría de las consultas.</li>
+  <li><b>Tener un plan para los picos:</b> limitar la entrada (fila virtual o respuestas "intente en unos segundos") para que el sistema se mantenga lento pero estable en lugar de fallar.</li>
+  <li><b>Repetir esta prueba de carga después de los cambios</b> con 600 usuarios y aprobar la temporada solo si cumple con margen (p95 al 80 % del límite como máximo).</li>
+</ol>
+<p><b>Riesgo si no se actúa:</b> en las horas pico de diciembre, clientes que no pueden buscar ni comprar a tiempo, compras que fallan después de haber escogido el asiento y pérdida de ventas en la temporada más importante del año.</p>
+</div>
+
+</body>
+</html>

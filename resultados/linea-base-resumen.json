@@ -1,0 +1,232 @@
+{
+    "root_group": {
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "asientos: status 200": {
+                    "passes": 297,
+                    "fails": 0,
+                    "name": "asientos: status 200",
+                    "path": "::asientos: status 200",
+                    "id": "ed3d06a96f8a717ced6bb4492c612677"
+                },
+                "asientos: trae 40 asientos": {
+                    "name": "asientos: trae 40 asientos",
+                    "path": "::asientos: trae 40 asientos",
+                    "id": "8b3b3c7ac690f2e317ded446f746426c",
+                    "passes": 297,
+                    "fails": 0
+                },
+                "búsqueda: status 200": {
+                    "name": "búsqueda: status 200",
+                    "path": "::búsqueda: status 200",
+                    "id": "a3c6b53c52e80a679b52b41aa5c61981",
+                    "passes": 718,
+                    "fails": 0
+                },
+                "búsqueda: devuelve viajes": {
+                    "path": "::búsqueda: devuelve viajes",
+                    "id": "06704a83bc0f7ea65333a6f322a3da41",
+                    "passes": 718,
+                    "fails": 0,
+                    "name": "búsqueda: devuelve viajes"
+                },
+                "login responde 200": {
+                    "path": "::login responde 200",
+                    "id": "f5fb605e0679388c8a3fa46833e32321",
+                    "passes": 10,
+                    "fails": 0,
+                    "name": "login responde 200"
+                },
+                "compra: status 201": {
+                    "id": "b1ee797ee66908907bea1dfb717ce77d",
+                    "passes": 174,
+                    "fails": 0,
+                    "name": "compra: status 201",
+                    "path": "::compra: status 201"
+                },
+                "compra: reserva CONFIRMADA": {
+                    "name": "compra: reserva CONFIRMADA",
+                    "path": "::compra: reserva CONFIRMADA",
+                    "id": "bfb66f784d727cb6f9b7758a3c66bc93",
+                    "passes": 174,
+                    "fails": 0
+                }
+            },
+        "name": "",
+        "path": ""
+    },
+    "metrics": {
+        "http_req_connecting": {
+            "avg": 0.012005004170141784,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 2.2998
+        },
+        "http_req_sending": {
+            "p(99)": 1.0256480000000001,
+            "max": 13.0365,
+            "avg": 0.0355,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "data_received": {
+            "count": 1521952,
+            "rate": 3605.7645582058753
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "checks": {
+            "passes": 2388,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_duration": {
+            "p(95)": 197.89222999999976,
+            "p(99)": 241.78330199999996,
+            "max": 283.8875,
+            "avg": 40.77924378648881,
+            "min": 3.0748,
+            "med": 19.2818,
+            "p(90)": 147.66230000000004
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 40.77924378648881,
+            "min": 3.0748,
+            "med": 19.2818,
+            "p(90)": 147.66230000000004,
+            "p(95)": 197.89222999999976,
+            "p(99)": 241.78330199999996,
+            "max": 283.8875
+        },
+        "http_req_duration{transaccion:asientos}": {
+            "max": 49.8778,
+            "avg": 6.777555555555557,
+            "min": 3.0748,
+            "med": 5.8254,
+            "p(90)": 8.776680000000002,
+            "p(95)": 11.560119999999998,
+            "p(99)": 21.84277200000003,
+            "thresholds": {
+                "p(95)<700": false
+            }
+        },
+        "http_req_failed{tipo:negocio}": {
+            "passes": 0,
+            "fails": 1189,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "transacciones": {
+            "count": 1189,
+            "rate": 2.8169443318230707,
+            "thresholds": {
+                "rate>=120": true
+            }
+        },
+        "data_sent": {
+            "count": 186164,
+            "rate": 441.0543520517326
+        },
+        "iterations": {
+            "rate": 2.8169443318230707,
+            "count": 1189
+        },
+        "http_req_duration{transaccion:busqueda}": {
+            "max": 121.081,
+            "avg": 22.4126557103064,
+            "min": 9.7793,
+            "med": 20.52985,
+            "p(90)": 31.313000000000013,
+            "p(95)": 39.649489999999986,
+            "p(99)": 60.8621350000002,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{transaccion:compra}": {
+            "med": 176.88365,
+            "p(90)": 236.8453,
+            "p(95)": 245.942475,
+            "p(99)": 257.7659100000001,
+            "max": 283.8875,
+            "avg": 176.439016091954,
+            "min": 93.0179,
+            "thresholds": {
+                "p(95)<1500": false
+            }
+        },
+        "http_reqs": {
+            "count": 1199,
+            "rate": 2.840636041930918
+        },
+        "http_req_waiting": {
+            "p(99)": 241.78330199999996,
+            "max": 283.8875,
+            "avg": 40.55499733110926,
+            "min": 3.0362,
+            "med": 19.1471,
+            "p(90)": 147.66230000000004,
+            "p(95)": 197.8836499999998
+        },
+        "http_req_receiving": {
+            "med": 0,
+            "p(90)": 1.0217,
+            "p(95)": 1.03884,
+            "p(99)": 1.387825999999998,
+            "max": 13.5359,
+            "avg": 0.18874645537948292,
+            "min": 0
+        },
+        "iteration_duration": {
+            "avg": 3042.9898707317047,
+            "min": 2014.9236,
+            "med": 3023.5691,
+            "p(90)": 3838.69596,
+            "p(95)": 3932.93582,
+            "p(99)": 4059.0590199999997,
+            "max": 4210.4665
+        },
+        "vus": {
+            "value": 1,
+            "min": 0,
+            "max": 10
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1199,
+            "value": 0
+        },
+        "http_req_blocked": {
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.6530779999999929,
+            "max": 49.1287,
+            "avg": 0.058407422852376996,
+            "min": 0
+        }
+    }
+}

@@ -1,0 +1,11 @@
+# Grupo 5 · Ajuste local: en nuestro equipo los puertos 3000 y 5432 ya estaban ocupados
+# por otro proyecto, así que publicamos la API en 3100 y PostgreSQL en 5440.
+# Docker Compose lee este archivo automáticamente junto con docker-compose.yml.
+# Los límites de la API (1 CPU, 512 MB) y DB_POOL_MAX=10 / LATENCIA_MS=150 NO cambian.
+services:
+  db:
+    ports: !override
+      - "5440:5432"
+  api:
+    ports: !override
+      - "3100:3000"

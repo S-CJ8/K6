@@ -1,0 +1,21 @@
+origen,destino
+Bogotá,Bucaramanga
+Bogotá,Cali
+Bogotá,Medellín
+Bogotá,Pereira
+Bucaramanga,Bogotá
+Cali,Bogotá
+Cali,Medellín
+Cali,Pereira
+Cartagena,Medellín
+Cartagena,Santa Marta
+Manizales,Medellín
+Medellín,Bogotá
+Medellín,Cali
+Medellín,Cartagena
+Medellín,Manizales
+Medellín,Pereira
+Pereira,Bogotá
+Pereira,Cali
+Pereira,Medellín
+Santa Marta,Cartagena
