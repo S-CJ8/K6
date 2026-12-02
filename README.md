@@ -1,5 +1,8 @@
 # RutaSegura · Código base del taller de pruebas (ASCAS12)
 
+> **Grupo 5 · Pruebas de carga** (Sara Corrales Jaramillo y Manuela Escobar Hernández)
+> Instrucciones de ejecución de nuestras pruebas: [README-GRUPO5.md](README-GRUPO5.md) · Informe: [informe/Informe-Grupo5-Pruebas-de-Carga.pdf](informe/Informe-Grupo5-Pruebas-de-Carga.pdf) · Evidencia: [resultados/](resultados/)
+
 RutaSegura es una plataforma de venta de tiquetes de bus intermunicipal. Este repositorio es el **sistema bajo prueba** común para todos los grupos del taller. Ustedes **no tienen que construir la aplicación**: deben probarla según el enunciado que les correspondió.
 
 > El código puede contener defectos. Encontrarlos, documentarlos y demostrarlos con pruebas es parte del trabajo.
